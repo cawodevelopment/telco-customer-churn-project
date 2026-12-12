@@ -1,8 +1,8 @@
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 from typing import Literal
-
-app = FastAPI()
+import joblib
+import pandas as pd
 
 class RequestSchema(BaseModel):
     gender: Literal["Male", "Female"]
@@ -25,30 +25,59 @@ class RequestSchema(BaseModel):
     MonthlyCharges: float = Field(ge=0)
     TotalCharges: float = Field(ge=0)
 
-@app.get("/")
-def home():
-    return "Running..."
+models = {
+    "logistic_regression": joblib.load("models/logistic_regression.joblib"),
+    "decision_tree": joblib.load("models/decision_tree.joblib"),
+    "random_forest": joblib.load("models/random_forest.joblib"),
+    "support_vector_machine": joblib.load("models/support_vector_machine.joblib")
+}
 
-@app.get("/metrics")
-def metrics():
-    return "Here are the metrics"
+scaler = joblib.load("models/scaler.joblib")
+feature_columns = joblib.load("models/feature_columns.joblib")
+
+numerical_features = [
+    "SeniorCitizen",
+    "tenure",
+    "MonthlyCharges",
+    "TotalCharges"
+]
+
+app = FastAPI()
+
+def preprocess_input(request: RequestSchema):
+    df = pd.DataFrame([request.model_dump()])
+    df = pd.get_dummies(df, dtype=int)
+    df = df.reindex(columns=feature_columns, fill_value=0)
+    df[numerical_features] = scaler.transform(df[numerical_features])
+    return df
+
+def predict(request: RequestSchema, model_name: str):
+    model = models[model_name]
+    X = preprocess_input(request)
+    prediction = model.predict(X)[0]
+    churn_probability = model.predict_proba(X)[0][1]
+
+    return {
+        "model": model_name,
+        "prediction": "Yes" if prediction == 1 else "No",
+        "churn_probability": round(float(churn_probability), 4)
+    }
 
 @app.post("/predict/logistic-regression")
 def logistic_regression_predict(request: RequestSchema):
-    return {"model": "logistic regression"}
+    return predict(request, "logistic_regression")
+
 
 @app.post("/predict/decision-tree")
 def decision_tree_predict(request: RequestSchema):
-    return {"model": "decision tree"}
+    return predict(request, "decision_tree")
+
 
 @app.post("/predict/random-forest")
 def random_forest_predict(request: RequestSchema):
-    return {"model": "random forest"}
+    return predict(request, "random_forest")
+
 
 @app.post("/predict/support-vector-machine")
 def support_vector_machine_predict(request: RequestSchema):
-    return {"model": "support vector machine"}
-
-@app.post("/predict/naive-bayes")
-def naive_bayes_predict(request: RequestSchema):
-    return {"model": "naive bayes"}
+    return predict(request, "support_vector_machine")
