@@ -1,0 +1,26 @@
+{
+    "logistic_regression": {
+        "accuracy": 0.7381,
+        "precision": 0.5043,
+        "recall": 0.7834,
+        "f1_score": 0.6136
+    },
+    "decision_tree": {
+        "accuracy": 0.7346,
+        "precision": 0.5,
+        "recall": 0.8075,
+        "f1_score": 0.6176
+    },
+    "random_forest": {
+        "accuracy": 0.7381,
+        "precision": 0.5041,
+        "recall": 0.8209,
+        "f1_score": 0.6246
+    },
+    "support_vector_machine": {
+        "accuracy": 0.7431,
+        "precision": 0.5105,
+        "recall": 0.7807,
+        "f1_score": 0.6173
+    }
+}

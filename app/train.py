@@ -1,11 +1,14 @@
 import joblib
 import pandas as pd
+import json
 from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier 
 from sklearn.svm import SVC
 from sklearn.preprocessing import StandardScaler
 from sklearn.model_selection import train_test_split  
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
+
 
 #Load dataset
 
@@ -62,7 +65,7 @@ X_test[numerical_features] = scaler.transform(X_test[numerical_features])
 joblib.dump(scaler, "models/scaler.joblib")
 joblib.dump(X_train.columns.tolist(), "models/feature_columns.joblib")
 
-#Train models
+#Train models and export evaluation metrics
 
 models = {
     "logistic_regression": LogisticRegression(max_iter=1000, class_weight="balanced"),
@@ -71,6 +74,23 @@ models = {
     "support_vector_machine": SVC(class_weight="balanced", probability=True)
 }
 
+metrics = {}
+
 for name, model in models.items():
     model.fit(X_train, y_train)
+
+    y_pred = model.predict(X_test)
+
+    metrics[name] = {
+        "accuracy": round(accuracy_score(y_test, y_pred), 4),
+        "precision": round(precision_score(y_test, y_pred, zero_division=0), 4),
+        "recall": round(recall_score(y_test, y_pred, zero_division=0), 4),
+        "f1_score": round(f1_score(y_test, y_pred, zero_division=0), 4)
+    }
+
     joblib.dump(model, f"models/{name}.joblib")
+
+#Export metrics to JSON
+
+with open("models/metrics.json", "w") as file:
+    json.dump(metrics, file, indent=4)

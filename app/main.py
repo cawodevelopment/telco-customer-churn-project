@@ -3,6 +3,7 @@ from pydantic import BaseModel, Field
 from typing import Literal
 import joblib
 import pandas as pd
+import json
 
 class RequestSchema(BaseModel):
     gender: Literal["Male", "Female"]
@@ -42,6 +43,9 @@ numerical_features = [
     "TotalCharges"
 ]
 
+with open("models/metrics.json", "r") as file:
+    metrics = json.load(file)
+
 app = FastAPI()
 
 def preprocess_input(request: RequestSchema):
@@ -62,6 +66,10 @@ def predict(request: RequestSchema, model_name: str):
         "prediction": "Yes" if prediction == 1 else "No",
         "churn_probability": round(float(churn_probability), 4)
     }
+
+@app.get("/metrics")
+def get_metrics():
+    return metrics
 
 @app.post("/predict/logistic-regression")
 def logistic_regression_predict(request: RequestSchema):

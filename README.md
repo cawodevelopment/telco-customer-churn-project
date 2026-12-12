@@ -13,9 +13,11 @@ The API provides predictions using four different classification algorithms:
 
 Each model returns a churn prediction and an estimated churn probability.
 
+The API also provides evaluation metrics for each model, allowing their performance to be compared.
+
 ## Getting Started
 
-Run the following docker command (provided you have docker downloaded):
+Run the following Docker command (provided you have Docker installed):
 
 ```bash
 docker compose up
@@ -23,9 +25,7 @@ docker compose up
 
 The API will be available at:
 
-```text
-http://127.0.0.1:8000
-```
+`http://127.0.0.1:8000`
 
 To stop the application:
 
@@ -50,11 +50,9 @@ FastAPI automatically generates interactive API documentation.
 
 Open the following URL in your browser:
 
-```text
-http://127.0.0.1:8000/docs
-```
+`http://127.0.0.1:8000/docs`
 
-To make a prediction, make a post request to one of the model endpoints with a request of the following shape.
+To make a prediction, make a POST request to one of the model endpoints with a request body of the following shape.
 
 ### Example Request
 
@@ -106,6 +104,72 @@ For example, a probability of `0.6241` represents an estimated 62.41% probabilit
 
 Probabilities may differ between models because each algorithm learns patterns in the data differently.
 
+## Model Evaluation
+
+The API provides a GET endpoint that returns the evaluation metrics for all four classification models.
+
+| Metric | Description |
+|---|---|
+| Accuracy | Proportion of all predictions that were correct. |
+| Precision | Proportion of predicted churn cases that were actually churn cases. |
+| Recall | Proportion of actual churn cases correctly identified. |
+| F1 Score | Harmonic mean of precision and recall. |
+
+### Metrics Endpoint
+
+**GET** `/metrics`
+
+Access the endpoint at:
+
+`http://127.0.0.1:8000/metrics`
+
+### Example Response
+
+```json
+{
+  "logistic_regression": {
+    "accuracy": 0.75,
+    "precision": 0.52,
+    "recall": 0.78,
+    "f1_score": 0.62
+  },
+  "decision_tree": {
+    "accuracy": 0.76,
+    "precision": 0.53,
+    "recall": 0.69,
+    "f1_score": 0.60
+  },
+  "random_forest": {
+    "accuracy": 0.79,
+    "precision": 0.59,
+    "recall": 0.65,
+    "f1_score": 0.62
+  },
+  "support_vector_machine": {
+    "accuracy": 0.74,
+    "precision": 0.51,
+    "recall": 0.80,
+    "f1_score": 0.63
+  }
+}
+```
+
+*The values above are illustrative. Actual metrics are calculated during model training.*
+
+The evaluation metrics are calculated using the held-out test dataset, allowing the performance of each model to be assessed against unseen customer data.
+
+### Updating Evaluation Metrics
+
+Whenever `train.py` is executed:
+
+1. The four classification models are trained.
+2. Predictions are generated using the test dataset.
+3. Accuracy, precision, recall and F1 score are calculated for each model.
+4. The trained models are exported as Joblib files.
+5. The evaluation metrics are exported to `models/metrics.json`.
+
+The existing `metrics.json` file is overwritten each time the training script runs, ensuring that the API returns the latest evaluation results.
+
 ## Input Validation
 
 The API uses Pydantic to validate incoming customer information.
@@ -147,7 +211,8 @@ telco-customer-churn-project/
 │   ├── random_forest.joblib
 │   ├── support_vector_machine.joblib
 │   ├── scaler.joblib
-│   └── feature_columns.joblib
+│   ├── feature_columns.joblib
+│   └── metrics.json
 │
 ├── WA_Fn-UseC_-Telco-Customer-Churn.csv
 ├── requirements.txt
@@ -172,4 +237,4 @@ Dataset source: [Telco Customer Churn – Kaggle](https://www.kaggle.com/dataset
 
 ## Purpose
 
-This project demonstrates the development and deployment of machine learning classification models through a REST API. It allows users to submit customer information and compare churn predictions across multiple classification algorithms.
+This project demonstrates the development and deployment of machine learning classification models through a REST API. It allows users to submit customer information, compare churn predictions across multiple classification algorithms and assess their performance using standard classification metrics.
